@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDM Store Management</title>
+<style>
+body{font-family:Arial;background:#f2f4f8;margin:0;color:#222}
+header{background:#174b83;color:white;padding:22px}
+main{padding:15px;max-width:600px;margin:auto}
+.card,section{background:white;padding:16px;border-radius:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,button{width:100%;padding:13px;margin:6px 0;box-sizing:border-box;border:1px solid #ddd;border-radius:8px}
+button{background:#174b83;color:white;border:0;font-weight:bold}
+small{color:#777}
+</style>
+</head>
+<body>
+<header>
+<h2>EDM STORE</h2>
+Belanja mudah harga bersahabat
+</header>
+<main>
+<div class="grid">
+<div class="card"><small>Total Modal Stok</small><h3 id="modal">Rp0</h3></div>
+<div class="card"><small>Omzet</small><h3 id="omzet">Rp0</h3></div>
+<div class="card"><small>Keuntungan</small><h3 id="untung">Rp0</h3></div>
+<div class="card"><small>Jumlah Stok</small><h3 id="jumlah">0</h3></div>
+</div>
+<section>
+<h3>Tambah Barang</h3>
+<input id="nama" placeholder="Nama barang">
+<input id="beli" type="number" placeholder="Modal per barang">
+<input id="harga" type="number" placeholder="Harga jual">
+<input id="qty" type="number" placeholder="Jumlah stok">
+<button onclick="tambah()">Simpan Barang</button>
+</section>
+<section>
+<h3>Daftar Stok</h3>
+<div id="daftar"></div>
+</section>
+<section>
+<h3>Penjualan</h3>
+<input id="jualnama" placeholder="Nama barang">
+<input id="jualqty" type="number" placeholder="Jumlah terjual">
+<button onclick="jual()">Catat Penjualan</button>
+</section>
+<section>
+<h3>Riwayat Penjualan</h3>
+<div id="riwayat"></div>
+</section>
+</main>
+<script>
+let barang=JSON.parse(localStorage.getItem("barang")||"[]");
+let transaksi=JSON.parse(localStorage.getItem("transaksi")||"[]");
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+function simpan(){
+localStorage.setItem("barang",JSON.stringify(barang));
+localStorage.setItem("transaksi",JSON.stringify(transaksi));
+tampil();
+}
+function tambah(){
+let nama=document.getElementById("nama").value.trim();
+let beli=+document.getElementById("beli").value;
+let harga=+document.getElementById("harga").value;
+let qty=+document.getElementById("qty").value;
+if(!nama||beli<=0||harga<=0||qty<=0)return alert("Lengkapi semua data!");
+barang.push({nama,beli,harga,qty});
+simpan();
+["nama","beli","harga","qty"].forEach(id=>document.getElementById(id).value="");
+alert("Barang tersimpan!");
+}
+function jual(){
+let nama=document.getElementById("jualnama").value.trim();
+let qty=+document.getElementById("jualqty").value;
+let b=barang.find(x=>x.nama.toLowerCase()===nama.toLowerCase());
+if(!b||qty<=0||qty>b.qty)return alert("Barang tidak ditemukan atau stok kurang!");
+b.qty-=qty;
+transaksi.unshift({nama:b.nama,qty,harga:b.harga,modal:b.beli,tanggal:new Date().toLocaleString("id-ID")});
+simpan();
+alert("Penjualan tersimpan!");
+}
+function tampil(){
+document.getElementById("daftar").innerHTML=barang.map(b=>`<p>${b.nama}<br>Modal ${rp(b.beli)} | Jual ${rp(b.harga)} | Stok ${b.qty}</p>`).join("")||"Belum ada barang";
+document.getElementById("riwayat").innerHTML=transaksi.map(t=>`<p>${t.nama} (${t.qty})<br>${rp(t.harga*t.qty)} | Untung ${rp((t.harga-t.modal)*t.qty)}<br><small>${t.tanggal}</small></p>`).join("")||"Belum ada transaksi";
+document.getElementById("modal").textContent=rp(barang.reduce((s,b)=>s+b.beli*b.qty,0));
+document.getElementById("omzet").textContent=rp(transaksi.reduce((s,t)=>s+t.harga*t.qty,0));
+document.getElementById("untung").textContent=rp(transaksi.reduce((s,t)=>s+(t.harga-t.modal)*t.qty,0));
+document.getElementById("jumlah").textContent=barang.reduce((s,b)=>s+b.qty,0);
+}
+tampil();
+</script>
+</body>
+</html>
