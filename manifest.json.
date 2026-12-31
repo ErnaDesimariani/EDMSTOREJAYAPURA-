@@ -1,0 +1,11 @@
+{
+  "name": "EDM Store Jayapura",
+  "short_name": "EDM Store",
+  "description": "Aplikasi manajemen toko EDM Store Jayapura",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1976d2"
+}
