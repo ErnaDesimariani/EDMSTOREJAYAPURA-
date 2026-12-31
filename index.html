@@ -15,7 +15,8 @@ input,button{width:100%;padding:13px;margin:6px 0;box-sizing:border-box;border:1
 button{background:#174b83;color:white;border:0;font-weight:bold}
 small{color:#777}
 </style>
-</head>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#174b83"></head>
 <body>
 <header>
 <h2>EDM STORE</h2>
@@ -91,5 +92,11 @@ document.getElementById("jumlah").textContent=barang.reduce((s,b)=>s+b.qty,0);
 }
 tampil();
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+</script></body>
 </html>
