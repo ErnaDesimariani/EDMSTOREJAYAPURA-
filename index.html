@@ -13,10 +13,13 @@ main{padding:15px;max-width:600px;margin:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 input,button{width:100%;padding:13px;margin:6px 0;box-sizing:border-box;border:1px solid #ddd;border-radius:8px}
 button{background:#174b83;color:white;border:0;font-weight:bold}
+.hapus{background:#b3261e}
 small{color:#777}
+.item{border-bottom:1px solid #ddd;padding:10px 0}
 </style>
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#174b83"></head>
+<meta name="theme-color" content="#174b83">
+</head>
 <body>
 <header>
 <h2>EDM STORE</h2>
@@ -29,74 +32,134 @@ Belanja mudah harga bersahabat
 <div class="card"><small>Keuntungan</small><h3 id="untung">Rp0</h3></div>
 <div class="card"><small>Jumlah Stok</small><h3 id="jumlah">0</h3></div>
 </div>
+
 <section>
 <h3>Tambah Barang</h3>
 <input id="nama" placeholder="Nama barang">
-<input id="beli" type="number" placeholder="Modal per barang">
-<input id="harga" type="number" placeholder="Harga jual">
-<input id="qty" type="number" placeholder="Jumlah stok">
+<input id="beli" type="text" inputmode="numeric" placeholder="Modal per barang, contoh 295000">
+<input id="harga" type="text" inputmode="numeric" placeholder="Harga jual, contoh 350000">
+<input id="qty" type="number" inputmode="numeric" placeholder="Jumlah stok">
 <button onclick="tambah()">Simpan Barang</button>
 </section>
+
 <section>
 <h3>Daftar Stok</h3>
 <div id="daftar"></div>
 </section>
+
 <section>
 <h3>Penjualan</h3>
 <input id="jualnama" placeholder="Nama barang">
-<input id="jualqty" type="number" placeholder="Jumlah terjual">
+<input id="jualqty" type="number" inputmode="numeric" placeholder="Jumlah terjual">
 <button onclick="jual()">Catat Penjualan</button>
 </section>
+
 <section>
 <h3>Riwayat Penjualan</h3>
 <div id="riwayat"></div>
 </section>
 </main>
+
 <script>
 let barang=JSON.parse(localStorage.getItem("barang")||"[]");
 let transaksi=JSON.parse(localStorage.getItem("transaksi")||"[]");
-const rp=n=>"Rp"+n.toLocaleString("id-ID");
+
+const rp=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
+function angka(v){
+ return Number(String(v).replace(/[^0-9]/g,""))||0;
+}
 function simpan(){
-localStorage.setItem("barang",JSON.stringify(barang));
-localStorage.setItem("transaksi",JSON.stringify(transaksi));
-tampil();
+ localStorage.setItem("barang",JSON.stringify(barang));
+ localStorage.setItem("transaksi",JSON.stringify(transaksi));
+ tampil();
 }
 function tambah(){
-let nama=document.getElementById("nama").value.trim();
-let beli=+document.getElementById("beli").value;
-let harga=+document.getElementById("harga").value;
-let qty=+document.getElementById("qty").value;
-if(!nama||beli<=0||harga<=0||qty<=0)return alert("Lengkapi semua data!");
-barang.push({nama,beli,harga,qty});
-simpan();
-["nama","beli","harga","qty"].forEach(id=>document.getElementById(id).value="");
-alert("Barang tersimpan!");
+ let nama=document.getElementById("nama").value.trim();
+ let beli=angka(document.getElementById("beli").value);
+ let harga=angka(document.getElementById("harga").value);
+ let qty=angka(document.getElementById("qty").value);
+ if(!nama||beli<=0||harga<=0||qty<=0)
+ return alert("Lengkapi semua data dengan benar!");
+ barang.push({nama,beli,harga,qty});
+ simpan();
+ ["nama","beli","harga","qty"].forEach(id=>document.getElementById(id).value="");
+ alert("Barang tersimpan!");
+}
+function edit(i){
+ let b=barang[i];
+ let nama=prompt("Edit nama barang:",b.nama);
+ if(nama===null)return;
+ nama=nama.trim();
+ if(!nama)return alert("Nama barang tidak boleh kosong!");
+ let beli=prompt("Edit modal per barang:",b.beli);
+ if(beli===null)return;
+ let harga=prompt("Edit harga jual:",b.harga);
+ if(harga===null)return;
+ let qty=prompt("Edit jumlah stok:",b.qty);
+ if(qty===null)return;
+ beli=angka(beli);
+ harga=angka(harga);
+ qty=angka(qty);
+ if(beli<=0||harga<=0||qty<0)
+ return alert("Modal dan harga harus lebih dari 0. Stok tidak boleh minus!");
+ barang[i]={nama,beli,harga,qty};
+ simpan();
+ alert("Barang berhasil diperbarui!");
+}
+function hapus(i){
+ if(!confirm("Yakin ingin menghapus barang "+barang[i].nama+"?"))return;
+ barang.splice(i,1);
+ simpan();
+ alert("Barang berhasil dihapus!");
 }
 function jual(){
-let nama=document.getElementById("jualnama").value.trim();
-let qty=+document.getElementById("jualqty").value;
-let b=barang.find(x=>x.nama.toLowerCase()===nama.toLowerCase());
-if(!b||qty<=0||qty>b.qty)return alert("Barang tidak ditemukan atau stok kurang!");
-b.qty-=qty;
-transaksi.unshift({nama:b.nama,qty,harga:b.harga,modal:b.beli,tanggal:new Date().toLocaleString("id-ID")});
-simpan();
-alert("Penjualan tersimpan!");
+ let nama=document.getElementById("jualnama").value.trim();
+ let qty=angka(document.getElementById("jualqty").value);
+ let b=barang.find(x=>x.nama.toLowerCase()===nama.toLowerCase());
+ if(!b||qty<=0||qty>b.qty)
+ return alert("Barang tidak ditemukan atau stok kurang!");
+ b.qty-=qty;
+ transaksi.unshift({
+ nama:b.nama,qty,harga:b.harga,modal:b.beli,
+ tanggal:new Date().toLocaleString("id-ID")
+ });
+ simpan();
+ document.getElementById("jualnama").value="";
+ document.getElementById("jualqty").value="";
+ alert("Penjualan tersimpan!");
 }
 function tampil(){
-document.getElementById("daftar").innerHTML=barang.map(b=>`<p>${b.nama}<br>Modal ${rp(b.beli)} | Jual ${rp(b.harga)} | Stok ${b.qty}</p>`).join("")||"Belum ada barang";
-document.getElementById("riwayat").innerHTML=transaksi.map(t=>`<p>${t.nama} (${t.qty})<br>${rp(t.harga*t.qty)} | Untung ${rp((t.harga-t.modal)*t.qty)}<br><small>${t.tanggal}</small></p>`).join("")||"Belum ada transaksi";
-document.getElementById("modal").textContent=rp(barang.reduce((s,b)=>s+b.beli*b.qty,0));
-document.getElementById("omzet").textContent=rp(transaksi.reduce((s,t)=>s+t.harga*t.qty,0));
-document.getElementById("untung").textContent=rp(transaksi.reduce((s,t)=>s+(t.harga-t.modal)*t.qty,0));
-document.getElementById("jumlah").textContent=barang.reduce((s,b)=>s+b.qty,0);
+ document.getElementById("daftar").innerHTML=barang.map((b,i)=>`
+ <div class="item">
+ <b>${aman(b.nama)}</b><br>
+ Modal ${rp(b.beli)} | Jual ${rp(b.harga)} | Stok ${b.qty}
+ <button onclick="edit(${i})">Edit Barang</button>
+ <button class="hapus" onclick="hapus(${i})">Hapus Barang</button>
+ </div>`).join("")||"Belum ada barang";
+ document.getElementById("riwayat").innerHTML=transaksi.map(t=>`
+ <p>${aman(t.nama)} (${t.qty})<br>
+ ${rp(t.harga*t.qty)} | Untung ${rp((t.harga-t.modal)*t.qty)}<br>
+ <small>${aman(t.tanggal||"")}</small></p>
+ `).join("")||"Belum ada transaksi";
+ document.getElementById("modal").textContent=rp(barang.reduce((s,b)=>s+b.beli*b.qty,0));
+ document.getElementById("omzet").textContent=rp(transaksi.reduce((s,t)=>s+t.harga*t.qty,0));
+ document.getElementById("untung").textContent=rp(transaksi.reduce((s,t)=>s+(t.harga-t.modal)*t.qty,0));
+ document.getElementById("jumlah").textContent=barang.reduce((s,b)=>s+b.qty,0);
+}
+function aman(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
 }
 tampil();
 </script>
+
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./service-worker.js");
-  });
+ window.addEventListener("load",function(){
+ navigator.serviceWorker.register("./service-worker.js");
+ });
 }
-</script></body>
+</script>
+</body>
 </html>
